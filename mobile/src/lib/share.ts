@@ -13,11 +13,16 @@ const fromGym = (gym?: string | null) => (gym ? ` from ${gym}` : "");
 const exLines = (d: WDay) => d.exercises.map((e, i) => `${i + 1}. ${e.name}, ${e.sets} x ${e.reps}`);
 
 // Digits only, with the country code. Returns null when the number can't be used to open a chat.
+// Local numbers that start with a single 0 get this country code (UAE by default).
+const DEFAULT_CC = (process.env.EXPO_PUBLIC_DEFAULT_COUNTRY_CODE || "971").replace(/\D/g, "");
+
 export function waDigits(phone?: string | null): string | null {
   const raw = (phone ?? "").trim();
   if (!raw) return null;
-  if (!raw.startsWith("+") && !raw.startsWith("00")) return null;
-  const digits = raw.replace(/\D/g, "").replace(/^00/, "");
+  let digits = raw.replace(/\D/g, "");
+  if (raw.startsWith("+") || raw.startsWith("00")) digits = digits.replace(/^00/, "");
+  else if (/^0[1-9]/.test(digits)) digits = DEFAULT_CC + digits.slice(1); // local number like 055 660 5227
+  else return null;
   return digits.length >= 8 && digits.length <= 15 ? digits : null;
 }
 
@@ -30,7 +35,15 @@ export function appUrl(): string {
 }
 
 export async function openWhatsApp(phone: string | null | undefined, text: string) {
-  await Linking.openURL(waUrl(phone, text));
+  const url = waUrl(phone, text);
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    // The message is built after a network call, so phone browsers treat window.open as a pop-up and block it.
+    // If it is blocked, go to the link in this tab instead; wa.me then hands over to WhatsApp.
+    const w = window.open(url, "_blank");
+    if (!w) window.location.href = url;
+    return;
+  }
+  await Linking.openURL(url);
 }
 
 export function todayMessage(o: { name: string; gym?: string | null; w: Workout; date: string }) {

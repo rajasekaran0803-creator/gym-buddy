@@ -67,7 +67,7 @@ export function WhatsAppShare({ client, onSaved }: { client: Client; onSaved: ()
     try {
       const text = await build(kind);
       if (!text) return notify("Nothing to share yet", EMPTY[kind]);
-      if (!waDigits(client.phone)) notify("Choose the chat in WhatsApp", "No valid WhatsApp number is saved (it needs the country code, like +971 50 123 4567), so you will pick the chat yourself.");
+      if (!waDigits(client.phone)) notify("Choose the chat in WhatsApp", "No valid WhatsApp number is saved (use the country code, like +971 50 123 4567), so you will pick the chat yourself.");
       await openWhatsApp(client.phone, text);
     } catch (e: any) {
       notify("Could not open WhatsApp", e.message);
