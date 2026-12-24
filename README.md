@@ -127,3 +127,17 @@ If you change `API_URL`, run the workflow again. Everything in the web app calls
 
 Structured workout plans (sets, reps, rest timers), meal photos, progress tracking (weight over time chart), client notes per session,
 push notifications for upcoming sessions, a proper date/time picker, Prisma or Drizzle instead of raw SQL.
+
+## Member workout screen: body map, Start screen and How-to sheet
+
+- The member's workout page shows a front and back body map with the muscles of the day in red, and a Start screen with a bigger map and a Start workout button.
+- Every exercise has a **How to do it** button. It opens a sheet with written steps for the 77 built-in exercises (from free-exercise-db, public domain data). A trainer's own GIF or photo link (set in the plan editor) shows at the top of the sheet.
+- Start and finish photos are **not** included. The photos of the free-exercise-db project have unclear copyright, so do not use them in a public product. If you have photos you may use, put them in a folder like `<id>/0.jpg` and `<id>/1.jpg` (ids are in `mobile/src/lib/howto.ts`), host the folder, and set the GitHub variable `EXERCISE_IMAGES_URL` to its address. The sheet then flips between START and FINISH.
+
+## Programs and exercise library
+
+Seven ready-made weekly programs: Muscle building, Weight loss, Beginner full body, Upper / Lower, 5-day body part split, Home (no equipment) and Strength 5x5. They live in `mobile/src/lib/programs.ts`. The library has 83 exercises (`exercises.ts`), each with written steps in `howto.ts`.
+
+## Share on WhatsApp
+
+On a client's page the trainer can save the client's WhatsApp number (with the country code, like +971 50 123 4567) and share today's workout, the weekly plan, the diet plan, the next session reminder, a progress summary or an app invite. The app opens WhatsApp with the message ready and the trainer taps Send. Nothing is sent automatically, and passwords are never included. The workflow sets `EXPO_PUBLIC_APP_URL` so the messages carry the right app link.
