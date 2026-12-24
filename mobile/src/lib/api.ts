@@ -103,6 +103,7 @@ export type WExercise = {
   name: string;
   muscle: string;
   equipment: string;
+  demo_url?: string;
   sets: number;
   reps: string;
   done?: boolean;

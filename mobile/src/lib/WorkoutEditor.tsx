@@ -6,10 +6,10 @@ import { PROGRAMS, programDays } from "./programs";
 import { Button, Field, colors, confirmAction, notify } from "./ui";
 import { NoteThread } from "./WorkoutTools";
 
-type Row = { id?: number; name: string; muscle: string; equipment: string; sets: string; reps: string };
+type Row = { id?: number; name: string; muscle: string; equipment: string; demo_url: string; sets: string; reps: string };
 const todayIdx = () => (new Date().getDay() + 6) % 7;
 
-const toRows = (d?: WDay): Row[] => (d?.exercises ?? []).map((e) => ({ id: e.id, name: e.name, muscle: e.muscle, equipment: e.equipment, sets: String(e.sets), reps: e.reps }));
+const toRows = (d?: WDay): Row[] => (d?.exercises ?? []).map((e) => ({ id: e.id, name: e.name, muscle: e.muscle, equipment: e.equipment, demo_url: e.demo_url ?? "", sets: String(e.sets), reps: e.reps }));
 
 export function WorkoutEditor({ clientId, onApplied }: { clientId: string; onApplied?: () => void }) {
   const [week, setWeek] = useState<Workout | null>(null);
@@ -56,7 +56,7 @@ export function WorkoutEditor({ clientId, onApplied }: { clientId: string; onApp
   }, [search, muscle]);
 
   const add = (name: string, m: string, equipment: string) => {
-    setRows((r) => [...r, { name, muscle: m, equipment, sets: "3", reps: "10" }]);
+    setRows((r) => [...r, { name, muscle: m, equipment, demo_url: "", sets: "3", reps: "10" }]);
     setSearch("");
   };
   const upd = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -120,9 +120,9 @@ export function WorkoutEditor({ clientId, onApplied }: { clientId: string; onApp
   return (
     <View>
       <Text style={{ color: colors.muted, marginBottom: 6 }}>Start from a program</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         {PROGRAMS.map((pr) => (
-          <Pressable key={pr.key} onPress={() => applyProgram(pr.key)} style={{ flex: 1, borderWidth: 1, borderColor: colors.primary, borderRadius: 10, padding: 10 }}>
+          <Pressable key={pr.key} onPress={() => applyProgram(pr.key)} style={{ flexGrow: 1, flexBasis: "45%", borderWidth: 1, borderColor: colors.primary, borderRadius: 10, padding: 10 }}>
             <Text style={{ color: colors.primary, fontWeight: "700" }}>{pr.name}</Text>
             <Text style={{ color: colors.muted, fontSize: 12 }}>{pr.blurb}</Text>
           </Pressable>
@@ -176,6 +176,16 @@ export function WorkoutEditor({ clientId, onApplied }: { clientId: string; onApp
                   <Text style={{ color: colors.primary, fontWeight: "600" }}>{noteFor === r.name ? "Hide notes" : "💬 Notes"}</Text>
                 </Pressable>
               </View>
+              <TextInput
+                value={r.demo_url}
+                onChangeText={(t) => upd(i, { demo_url: t.trim() })}
+                placeholder="Demo link: video, or a .gif / photo (optional, https://...)"
+                placeholderTextColor="#9CA3AF"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                style={{ marginTop: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 8, color: colors.text, fontSize: 13 }}
+              />
               {noteFor === r.name && <NoteThread base={`/clients/${clientId}`} exercise={r.name} me="trainer" />}
             </View>
           ))}

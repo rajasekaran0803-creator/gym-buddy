@@ -7,6 +7,7 @@ import { api, Client, Plan } from "../../lib/api";
 import { Button, Field, colors, fmtDate, notify, confirmAction } from "../../lib/ui";
 import { WorkoutEditor } from "../../lib/WorkoutEditor";
 import { ProgressView } from "../../lib/ProgressView";
+import { WhatsAppShare } from "../../lib/WhatsAppShare";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const tomorrow = () => {
@@ -130,6 +131,8 @@ export default function ClientDetail() {
       {!!client.weight_kg && <Text style={{ color: colors.muted }}>Weight: {client.weight_kg} kg</Text>}
       {!!client.phone && <Text style={{ color: colors.muted }}>Phone: {client.phone}</Text>}
       {!!client.notes && <Text style={{ color: colors.text, marginTop: 8 }}>{client.notes}</Text>}
+
+      <WhatsAppShare client={client} onSaved={load} />
 
       <Text style={{ fontSize: 18, fontWeight: "600", marginTop: 24, marginBottom: 8, color: colors.text }}>Schedule a session</Text>
       <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />

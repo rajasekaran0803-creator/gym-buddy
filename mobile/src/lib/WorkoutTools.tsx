@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, TextInput, Vibration, View } from "react-native";
 import { api, Note, WExercise } from "./api";
+import { ExerciseSheet, isPicUrl, openLink } from "./ExerciseSheet";
 import { colors, notify } from "./ui";
 
 export const fmtClock = (secs: number) => {
@@ -142,8 +143,22 @@ export function ExercisePanel({ ex, enabled, onSave, onRest }: { ex: WExercise; 
   const edit = (i: number, patch: Partial<SetRow>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch, saved: false } : x)));
   const num = (t: string) => t.replace(",", ".").replace(/[^0-9.]/g, "");
 
+  const [sheet, setSheet] = useState(false);
+  const video = !!ex.demo_url && !isPicUrl(ex.demo_url);
+
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+        <Pressable onPress={() => setSheet(true)} style={{ backgroundColor: colors.primary, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 12 }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>▶ How to do it</Text>
+        </Pressable>
+        {video && (
+          <Pressable onPress={() => openLink(ex.demo_url!)} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 12 }}>
+            <Text style={{ color: colors.primary, fontWeight: "700", fontSize: 13 }}>Coach's video</Text>
+          </Pressable>
+        )}
+      </View>
+      <ExerciseSheet ex={ex} visible={sheet} onClose={() => setSheet(false)} />
       <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>
         {ex.last ? `Last time (${ex.last.date.slice(5)}):  ${fmtSets(ex.last.sets)}` : "First time doing this one. Log your sets to see progress."}
       </Text>

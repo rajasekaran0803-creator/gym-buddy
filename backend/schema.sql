@@ -100,3 +100,6 @@ CREATE TABLE IF NOT EXISTS exercise_notes (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_notes_client_ex ON exercise_notes (client_id, exercise_name, created_at);
+
+-- Exercise demos: optional trainer video link per exercise
+ALTER TABLE workout_exercises ADD COLUMN IF NOT EXISTS demo_url TEXT NOT NULL DEFAULT '';

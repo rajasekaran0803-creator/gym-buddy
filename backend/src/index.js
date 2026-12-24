@@ -70,7 +70,13 @@ app.post("/auth/login", validate(loginSchema), wrap(async (req, res) => {
 
 const clientSchema = z.object({
   name: z.string().min(1),
-  phone: z.string().optional().nullable(),
+  phone: z
+    .string()
+    .trim()
+    .max(25)
+    .refine((v) => v === "" || /^\+?[0-9][0-9 ()-]{6,20}$/.test(v), "Phone must be digits, with the country code like +971 50 123 4567")
+    .optional()
+    .nullable(),
   goal: z.string().optional().nullable(),
   weight_kg: z.number().positive().optional().nullable(),
   notes: z.string().optional().nullable(),
@@ -101,7 +107,7 @@ app.post("/clients", requireAuth, validate(clientSchema), wrap(async (req, res) 
   const { name, phone, goal, weight_kg, notes } = req.body;
   const { rows } = await db.query(
     "INSERT INTO clients (trainer_id, name, phone, goal, weight_kg, notes) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, trainer_id, name, phone, goal, weight_kg, notes, email, created_at",
-    [req.trainerId, name, phone ?? null, goal ?? null, weight_kg ?? null, notes ?? null]
+    [req.trainerId, name, phone || null, goal ?? null, weight_kg ?? null, notes ?? null]
   );
   res.status(201).json(rows[0]);
 }));
@@ -111,7 +117,7 @@ app.put("/clients/:id", requireAuth, validate(clientSchema), wrap(async (req, re
   const { rows } = await db.query(
     `UPDATE clients SET name=$1, phone=$2, goal=$3, weight_kg=$4, notes=$5
      WHERE id=$6 AND trainer_id=$7 RETURNING id, trainer_id, name, phone, goal, weight_kg, notes, email, created_at`,
-    [name, phone ?? null, goal ?? null, weight_kg ?? null, notes ?? null, req.params.id, req.trainerId]
+    [name, phone || null, goal ?? null, weight_kg ?? null, notes ?? null, req.params.id, req.trainerId]
   );
   if (!rows[0]) return res.status(404).json({ error: "Client not found" });
   res.json(rows[0]);
@@ -255,6 +261,7 @@ const exerciseSchema = z.object({
   name: z.string().trim().min(1).max(80),
   muscle: z.string().trim().min(1).max(40),
   equipment: z.string().trim().max(40).default(""),
+  demo_url: z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[^\s<>"']+$/i.test(v), "Demo link must start with https://").default(""),
   sets: z.number().int().min(1).max(20),
   reps: z.string().trim().min(1).max(20),
 });
@@ -268,7 +275,7 @@ const daySchema = z.object({
 async function loadWorkout(clientId, date) {
   const days = await db.query("SELECT id, weekday, title, is_rest FROM workout_days WHERE client_id=$1 ORDER BY weekday", [clientId]);
   const ex = await db.query(
-    `SELECT e.id, e.day_id, e.name, e.muscle, e.equipment, e.sets, e.reps,
+    `SELECT e.id, e.day_id, e.name, e.muscle, e.equipment, e.demo_url, e.sets, e.reps,
             EXISTS (SELECT 1 FROM exercise_done d WHERE d.exercise_id = e.id AND d.done_on = $2) AS done
      FROM workout_exercises e JOIN workout_days w ON w.id = e.day_id
      WHERE w.client_id = $1 ORDER BY e.position, e.id`,
@@ -350,13 +357,13 @@ app.put("/clients/:id/workout/:weekday", requireAuth, validate(daySchema), wrap(
       if (e.id && existing.includes(e.id)) {
         keep.add(e.id);
         await conn.query(
-          "UPDATE workout_exercises SET position=$1, name=$2, muscle=$3, equipment=$4, sets=$5, reps=$6 WHERE id=$7",
-          [i, e.name, e.muscle, e.equipment, e.sets, e.reps, e.id]
+          "UPDATE workout_exercises SET position=$1, name=$2, muscle=$3, equipment=$4, sets=$5, reps=$6, demo_url=$7 WHERE id=$8",
+          [i, e.name, e.muscle, e.equipment, e.sets, e.reps, e.demo_url, e.id]
         );
       } else {
         await conn.query(
-          "INSERT INTO workout_exercises (day_id, position, name, muscle, equipment, sets, reps) VALUES ($1,$2,$3,$4,$5,$6,$7)",
-          [dayId, i, e.name, e.muscle, e.equipment, e.sets, e.reps]
+          "INSERT INTO workout_exercises (day_id, position, name, muscle, equipment, sets, reps, demo_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
+          [dayId, i, e.name, e.muscle, e.equipment, e.sets, e.reps, e.demo_url]
         );
       }
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { BodyHero, BodyPair } from "../../lib/BodyMap";
 import { api, Plan, storage, Workout, WExercise } from "../../lib/api";
 import { localYmd, WEEKDAYS } from "../../lib/exercises";
 import { Button, colors, notify } from "../../lib/ui";
@@ -56,6 +57,9 @@ export default function WorkoutScreen() {
   const list: WExercise[] = d?.exercises ?? [];
   const done = list.filter((e) => e.done).length;
   const allDone = list.length > 0 && done === list.length;
+  const muscles = Array.from(new Set(list.map((e) => e.muscle)));
+  const showMap = !!d && !d.is_rest && muscles.length > 0;
+  const showHero = isToday && showMap && startedAt === null && done === 0;
 
   const setDone = async (ids: number[], value: boolean) => {
     if (!isToday) return notify("You can tick exercises on the day itself.");
@@ -118,19 +122,41 @@ export default function WorkoutScreen() {
       contentContainerStyle={{ padding: 16, paddingBottom: 100, width: "100%", maxWidth: 640, alignSelf: "center" }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
     >
-      <Text style={{ color: colors.muted, letterSpacing: 2, fontSize: 12 }}>{isToday ? "TODAY" : WEEKDAYS[day]}</Text>
-      <Text style={{ fontSize: 30, fontWeight: "800", color: colors.text, marginTop: 2 }}>{d ? (d.is_rest ? d.title || "Rest day" : d.title || "Workout") : "No plan"}</Text>
+      <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+        <Text style={{ color: colors.muted, letterSpacing: 2, fontSize: 12 }}>{isToday ? "TODAY" : WEEKDAYS[day]}</Text>
+        <Text style={{ fontSize: 28, fontWeight: "800", color: colors.text, marginTop: 2 }}>{d ? (d.is_rest ? d.title || "Rest day" : d.title || "Workout") : "No plan"}</Text>
 
-      {!!d && !d.is_rest && list.length > 0 && (
-        <>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border, marginTop: 12, overflow: "hidden" }}>
-            <View style={{ height: 6, width: `${(done / list.length) * 100}%`, backgroundColor: colors.primary }} />
+        {!!d && !d.is_rest && list.length > 0 && (
+          <>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border, marginTop: 12, overflow: "hidden" }}>
+              <View style={{ height: 6, width: `${(done / list.length) * 100}%`, backgroundColor: colors.primary }} />
+            </View>
+            <Text style={{ color: colors.muted, letterSpacing: 2, fontSize: 12, marginTop: 6 }}>{done} OF {list.length} DONE</Text>
+          </>
+        )}
+        </View>
+        {showMap && <BodyPair muscles={muscles} />}
+      </View>
+
+      {showHero && (
+        <View style={{ backgroundColor: "#0F1419", borderRadius: 18, padding: 16, marginTop: 14, alignItems: "center" }}>
+          <Text style={{ color: "#9CA3AF", letterSpacing: 3, fontSize: 11, marginBottom: 8 }}>MUSCLES TODAY</Text>
+          <BodyHero muscles={muscles} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginTop: 8 }}>
+            {muscles.map((m) => (
+              <View key={m} style={{ backgroundColor: "#1F2937", borderRadius: 12, paddingVertical: 4, paddingHorizontal: 10 }}>
+                <Text style={{ color: "#E5E7EB", fontSize: 12, fontWeight: "600" }}>{m}</Text>
+              </View>
+            ))}
           </View>
-          <Text style={{ color: colors.muted, letterSpacing: 2, fontSize: 12, marginTop: 6 }}>{done} OF {list.length} DONE</Text>
-        </>
+          <Pressable onPress={startWorkout} style={{ backgroundColor: colors.primary, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 32, marginTop: 14 }}>
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>▶ Start workout</Text>
+          </Pressable>
+        </View>
       )}
 
-      {isToday && !!d && !d.is_rest && list.length > 0 && (
+      {isToday && !!d && !d.is_rest && list.length > 0 && !showHero && (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
           {startedAt === null ? (
             <Pressable onPress={startWorkout} style={{ backgroundColor: "#111", borderRadius: 18, paddingVertical: 7, paddingHorizontal: 14 }}>
